@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Falcon Tester Pro - Complete Laptop Diagnostic Suite</title>
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --bg-card: #131b2e;
+            --bg-panel: #1a243b;
+            --bg-hover: #273554;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #28354f;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); line-height: 1.5; }
+
+        #announcement-bar {
+            background: linear-gradient(90deg, #1d4ed8, #0891b2);
+            color: white; text-align: center; padding: 8px 15px; font-size: 0.88rem; font-weight: 600; display: none;
+        }
+
+        header {
+            background-color: var(--bg-card); border-bottom: 1px solid var(--border);
+            padding: 14px 28px; display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-logo {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white; width: 42px; height: 42px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 1.25rem;
+        }
+        .brand h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .pro-badge { background: rgba(6, 182, 212, 0.15); color: var(--accent); border: 1px solid var(--accent); font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; }
+        .brand span { font-size: 0.8rem; color: var(--text-muted); display: block; }
+
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        button {
+            background-color: var(--primary); color: white; border: none;
+            padding: 8px 15px; border-radius: 7px; cursor: pointer;
+            font-weight: 600; font-size: 0.86rem; transition: 0.2s;
+        }
+        button:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+        button.secondary { background-color: var(--bg-hover); border: 1px solid var(--border); }
+        button.secondary:hover { background-color: #33456b; }
+        button.success { background-color: var(--success); }
+        button.danger { background-color: var(--danger); }
+
+        .container { max-width: 1380px; margin: 20px auto; padding: 0 20px; }
+
+        /* Telemetry Strip */
+        .sys-strip {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px; margin-bottom: 20px;
+        }
+        .sys-box {
+            background: var(--bg-card); border: 1px solid var(--border);
+            padding: 12px 14px; border-radius: 10px; border-left: 3px solid var(--primary);
+        }
+        .sys-box small { color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .sys-box div { font-size: 0.98rem; font-weight: 700; margin-top: 3px; color: #38bdf8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Tabs */
+        .tabs {
+            display: flex; flex-wrap: wrap; gap: 8px;
+            margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+        }
+        .tab-btn {
+            background: var(--bg-card); color: var(--text-muted);
+            border: 1px solid var(--border); padding: 9px 14px;
+            border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 0.85rem;
+        }
+        .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; }
+        .status-dot.pass { background: var(--success); box-shadow: 0 0 6px var(--success); }
+        .status-dot.fail { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+
+        /* Panels */
+        .panel {
+            display: none; background: var(--bg-card);
+            border: 1px solid var(--border); border-radius: 12px; padding: 24px;
+        }
+        .panel.active { display: block; }
+        .panel-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+            flex-wrap: wrap; gap: 12px;
+        }
+        .panel-header h2 { font-size: 1.22rem; }
+        .mark-btns { display: flex; gap: 8px; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+        @media(max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        .sub-card { background: var(--bg-dark); border: 1px solid var(--border); padding: 18px; border-radius: 10px; }
+
+        /* Keyboard */
+        .kb-stats { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; font-size: 0.86rem; }
+        .keyboard {
+            display: flex; flex-direction: column; gap: 6px;
+            background: #060911; padding: 15px; border-radius: 10px; overflow-x: auto; border: 1px solid var(--border);
+        }
+        .kb-row { display: flex; gap: 6px; justify-content: center; }
+        .key {
+            background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-main);
+            min-width: 42px; height: 42px; border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.78rem; font-weight: 600; user-select: none;
+        }
+        .key.active { background: var(--warning); color: #000; transform: scale(0.94); }
+        .key.tested { background: var(--success); color: white; border-color: #059669; }
+        .key.wider { min-width: 78px; }
+        .key.space { min-width: 280px; }
+
+        /* Display & UFO */
+        #screen-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: 9999; display: none; cursor: pointer; align-items: center; justify-content: center;
+        }
+        .ufo-track {
+            width: 100%; height: 85px; background: #060911; border: 1px solid var(--border);
+            border-radius: 8px; position: relative; overflow: hidden; margin-top: 12px;
+        }
+        .ufo-box {
+            width: 55px; height: 45px; background: var(--accent); border-radius: 8px;
+            position: absolute; top: 20px; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; color: #000; font-size: 0.75rem;
+        }
+
+        /* Webcam & Mic */
+        video { width: 100%; max-height: 300px; background: #000; border-radius: 8px; border: 1px solid var(--border); margin-top: 10px; }
+        .mic-meter { width: 100%; height: 22px; background: #060911; border-radius: 11px; overflow: hidden; margin-top: 10px; border: 1px solid var(--border); }
+        .mic-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444); transition: width 0.05s; }
+
+        /* Mouse */
+        .mouse-pad {
+            height: 200px; background: #060911; border: 2px dashed var(--border);
+            border-radius: 10px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; user-select: none; margin-top: 15px;
+        }
+        .stat-pill { background: var(--bg-dark); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.86rem; }
+
+        /* Stress & CMD */
+        #gpu-canvas { width: 100%; height: 180px; background: #000; border-radius: 8px; margin-top: 10px; }
+        .progress-bar { width: 100%; height: 10px; background: #060911; border-radius: 5px; overflow: hidden; margin-top: 10px; }
+        .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.2s; }
+
+        .cmd-box {
+            background: #060911; padding: 12px 15px; border-radius: 8px;
+            font-family: monospace; font-size: 0.82rem; display: flex;
+            justify-content: space-between; align-items: center; gap: 10px;
+            margin: 10px 0; border: 1px solid var(--border); overflow-x: auto; color: #a5f3fc;
+        }
+        .result-card {
+            margin-top: 15px; padding: 18px; background: var(--bg-dark);
+            border-radius: 8px; border-left: 4px solid var(--success); display: none; line-height: 1.8;
+        }
+        .info-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .info-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+        .info-table td:first-child { color: var(--text-muted); width: 40%; }
+        .info-table td:last-child { font-weight: 600; color: #f8fafc; }
+
+        /* Modals */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.82); z-index: 1000; align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-content {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 12px; max-width: 680px; width: 100%; padding: 24px; max-height: 92vh; overflow-y: auto;
+        }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; margin-bottom: 4px; color: var(--text-muted); font-size: 0.85rem; }
+        .form-group input {
+            width: 100%; padding: 9px 12px; background: var(--bg-dark);
+            border: 1px solid var(--border); border-radius: 6px; color: white;
+        }
+        .toggle-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+        .toggle-item { display: flex; align-items: center; gap: 8px; background: var(--bg-dark); padding: 8px; border-radius: 6px; font-size: 0.85rem; }
+
+        footer { text-align: center; padding: 22px; color: var(--text-muted); font-size: 0.82rem; border-top: 1px solid var(--border); margin-top: 35px; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #report-modal, #report-modal * { visibility: visible; }
+            #report-modal { position: absolute; left: 0; top: 0; background: white; color: black; width: 100%; }
+            .modal-content { border: none; background: white; color: black; max-width: 100%; }
+            .form-group input { border: none; background: transparent; color: black; padding: 0; font-weight: bold; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="announcement-bar"></div>
+
+<header>
+    <div class="brand">
+        <div class="brand-logo">FT</div>
+        <div>
+            <h1><span id="site-title">Falcon Tester</span> <span class="pro-badge">PRO SUITE</span></h1>
+            <span id="site-subtitle">Complete Laptop Hardware, Windows License & Performance Suite</span>
+        </div>
+    </div>
+    <div class="header-actions">
+        <button class="success" onclick="openReportModal()">Print Diagnostic Certificate</button>
+        <button class="secondary" onclick="openAdminModal()">Admin</button>
+    </div>
+</header>
+
+<div class="container">
+    <!-- Live Telemetry Strip -->
+    <div class="sys-strip">
+        <div class="sys-box"><small>Detected OS Version</small><div id="sys-os">Detecting...</div></div>
+        <div class="sys-box"><small>CPU Threads</small><div id="sys-cpu">Detecting...</div></div>
+        <div class="sys-box"><small>Browser Memory</small><div id="sys-ram">Detecting...</div></div>
+        <div class="sys-box"><small>Screen & Refresh Rate</small><div id="sys-res">Detecting...</div></div>
+        <div class="sys-box"><small>Graphics (GPU)</small><div id="sys-gpu">Detecting...</div></div>
+        <div class="sys-box"><small>Live Battery</small><div id="sys-bat">Checking...</div></div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs" id="nav-tabs">
+        <button class="tab-btn active" data-tab="winlicense" onclick="switchTab('winlicense')"><span class="status-dot" id="dot-winlicense"></span> Windows & BIOS Info</button>
+        <button class="tab-btn" data-tab="health" onclick="switchTab('health')"><span class="status-dot" id="dot-health"></span> Battery & SSD Health</button>
+        <button class="tab-btn" data-tab="keyboard" onclick="switchTab('keyboard')"><span class="status-dot" id="dot-keyboard"></span> Keyboard & Rollover</button>
+        <button class="tab-btn" data-tab="display" onclick="switchTab('display')"><span class="status-dot" id="dot-display"></span> Display & Hz</button>
+        <button class="tab-btn" data-tab="camera" onclick="switchTab('camera')"><span class="status-dot" id="dot-camera"></span> Webcam & Mic</button>
+        <button class="tab-btn" data-tab="audio" onclick="switchTab('audio')"><span class="status-dot" id="dot-audio"></span> Speakers & Audio</button>
+        <button class="tab-btn" data-tab="mouse" onclick="switchTab('mouse')"><span class="status-dot" id="dot-mouse"></span> Touchpad & Mouse</button>
+        <button class="tab-btn" data-tab="stress" onclick="switchTab('stress')"><span class="status-dot" id="dot-stress"></span> CPU / GPU / Disk Speed</button>
+        <button class="tab-btn" data-tab="network" onclick="switchTab('network')"><span class="status-dot" id="dot-network"></span> Wi-Fi & Ping</button>
+    </div>
+
+    <!-- 0. WINDOWS EDITION, ACTIVATION, EXPIRY & HARDWARE SPECS -->
+    <div id="panel-winlicense" class="panel active">
+        <div class="panel-header">
+            <div>
+                <h2>Windows Edition, Activation Status, License Expiry & System Specs</h2>
+                <p style="color:var(--text-muted); font-size:0.88rem;">Check exact Windows version (10/11 Pro/Home), Activation status, Expiration date, Serial Number, and SSD SMART status.</p>
+            </div>
+            <div class="mark-btns">
+                <button class="success" onclick="markStatus('winlicense', 'PASS')">Pass</button>
+                <button class="danger" onclick="markStatus('winlicense', 'FAIL')">Fail</button>
+            </div>
+        </div>
+
+        <h3>Step 1: Run Full Windows & Hardware Audit Command</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted);">Copy this command, open <strong>CMD or PowerShell</strong> on the laptop, paste it, and press Enter. It creates <code>falcon-sysinfo.txt</code> on Desktop:</p>
+        <div class="cmd-box">
+            <span id="sys-cmd-text">powershell -NoProfile -Command "$os=Get-CimInstance Win32_OperatingSystem; $cs=Get-CimInstance Win32_ComputerSystem; $bios=Get-CimInstance Win32_BIOS; $cpu=Get-CimInstance Win32_Processor; $disk=Get-CimInstance Win32_DiskDrive | ForEach-Object { $_.Model + ' [' + $_.Status + ']' }; $lic=Get-CimInstance SoftwareLicensingProduct -Filter \"Name like 'Windows%' and PartialProductKey is not null\" | Select-Object -First 1; $exp = if($lic.GracePeriodRemaining -gt 0){ (Get-Date).AddMinutes($lic.GracePeriodRemaining).ToString('dd-MMM-yyyy HH:mm') + ' (' + [math]::Round($lic.GracePeriodRemaining/1440,1) + ' Days Left)' } elseif($lic.LicenseStatus -eq 1){ 'Permanent Digital / OEM Activation (Never Expires)' } else { 'Not Activated / Expired' }; $st = switch($lic.LicenseStatus){ 0{'Unlicensed'} 1{'Activated (Licensed)'} 2{'Out-Of-Box Grace'} 3{'Out-Of-Tolerance Grace'} 4{'Non-Genuine Grace'} 5{'Notification (Not Activated)'} default{'Unknown'} }; @('WIN_EDITION='+$os.Caption, 'WIN_BUILD='+$os.BuildNumber+' ('+$os.OSArchitecture+')', 'ACT_STATUS='+$st, 'EXPIRY_INFO='+$exp, 'PARTIAL_KEY='+$lic.PartialProductKey, 'MODEL='+$cs.Manufacturer+' '+$cs.Model, 'SERIAL='+$bios.SerialNumber, 'BIOS='+$bios.SMBIOSBIOSVersion, 'CPU='+$cpu.Name, 'RAM_GB='+[math]::Round($cs.TotalPhysicalMemory/1GB,2), 'DISKS='+($disk -join ' | ')) | Out-File -Encoding UTF8 \"$env:USERPROFILE\Desktop\falcon-sysinfo.txt\""</span>
+            <button class="secondary" onclick="copyText('sys-cmd-text')">Copy Command</button>
+        </div>
+
+        <h3 style="margin-top:18px;">Step 2: Upload <code>falcon-sysinfo.txt</code> from Desktop</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">Select the generated <code>falcon-sysinfo.txt</code> file to view complete Windows License & Hardware details:</p>
+        <input type="file" accept=".txt" onchange="parseSysInfoFile(event)" style="background:var(--bg-dark); padding:10px; border-radius:6px; border:1px solid var(--border); color:white;">
+
+        <div class="result-card" id="sysinfo-analysis"></div>
+    </div>
+
+    <!-- 1. BATTERY & SSD HEALTH -->
+    <div id="panel-health" class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Battery Wear Level & SSD/HDD SMART Health Analyzer</h2>
+                <p style="color:var(--text-muted); font-size:0.88rem;">Generate Windows Battery Report and calculate exact Design vs Full Charge health %.</p>
+            </div>
+            <div class="mark-btns">
+                <button class="success" onclick="markStatus('health', 'PASS')">Pass</button>
+                <button class="danger" onclick="markStatus('health', 'FAIL')">Fail</button>
+            </div>
+        </div>
+
+        <h3>Step 1: Generate Windows Battery Report via CMD</h3>
+        <div class="cmd-box">
+            <span id="bat-cmd-text">powercfg /batteryreport /output "%USERPROFILE%\Desktop\battery-report.html" &amp;&amp; wmic diskdrive get model,status</span>
+            <button class="secondary" onclick="copyText('bat-cmd-text')">Copy Command</button>
+        </div>
+
+        <h3 style="margin-top:18px;">Step 2: Upload <code>battery-report.html</code> from Desktop</h3>
+        <input type="file" accept=".html" onchange="parseBatteryReport(event)" style="background:var(--bg-dark); padding:10px; border-radius:6px; border:1px solid var(--border); color:white; margin-top:8px;">
+
+        <div class="result-card" id="battery-analysis"></div>
+    </div>
+
+    <!-- 2. KEYBOARD & ROLLOVER -->
+    <div id="panel-keyboard" class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Keyboard & Anti-Ghosting (N-Key Rollover) Test</h2>
+                <p style="color:var(--text-muted); font-size:0.88rem;">Press keys to verify switches. Hold multiple keys together to test anti-ghosting rollover.</p>
+            </div>
+            <div class="mark-btns">
+                <button class="secondary" onclick="resetKeyboard()">Reset</button>
+                <button class="success" onclick="markStatus('keyboard', 'PASS')">Pass</button>
+                <button class="danger" onclick="markStatus('keyboard', 'FAIL')">Fail</button>
+            </div>
+        </div>
+        <div class="kb-stats">
+            <div class="stat-pill">Last Key: <strong id="last-key" style="color:#38bdf8;">None</strong></div>
+            <div class="stat-pill">Keys Tested: <strong id="keys-count" style="color:var(--success);">0</strong></div>
+            <div class="stat-pill">Max Simultaneous Keys (Rollover): <strong id="max-rollover" style="color:var(--warning);">0</strong></div>
+            <label class="stat-pill" style="cursor:pointer;"><input type="checkbox" id="kb-beep" checked> Keypress Beep</label>
+        </div>
+        <div class="keyboard" id="visual-keyboard"></div>
+    </div>
+
+    <!-- 3. DISPLAY & HZ -->
+    <div id="panel-display" class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Display, Dead Pixel, Backlight Bleed & Refresh Rate Test</h2>
+                <p style="color:var(--text-muted); font-size:0.88rem;">Inspect solid colors for dead pixels and verify real-time screen refresh rate (Hz).</p>
+            </div>
+            <div class="mark-btns">
+                <button class="success" onclick="markStatus('display', 'PASS')">Pass</button>
+                <button class="danger" onclick="markStatus('display', 'FAIL')">Fail</button>
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="sub-card">
+                <h3>Solid Color & Dead Pixel Inspection</h3>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin:8px 0 15px;">Enters fullscreen mode. Click anywhere to cycle colors, press ESC to exit.</p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button onclick="startDisplayTest(0)">Start Fullscreen Cycle</button>
+                    <button class="secondary" onclick="startDisplayTest(0)">Red</button>
+                    <button class="secondary" onclick="startDisplayTest(1)">Green</button>
+                    <button class="secondary" onclick="startDisplayTest(2)">Blue</button>
+                    <button class="secondary" onclick="startDisplayTest(3)">White</button>
+                    <button class="secondary" onclick="startDisplayTest(4)">Black (Bleed)</button>
+                </div>
+            </div>
+            <div class="sub-card">
+                <h3>Live Refresh Rate & Motion Ghosting Test</h3>
+                <p style="font-size:0.85rem; color:var(--text-muted);">Measured Refresh Rate: <strong id="live-hz" style="color:var(--success);">Measuring...</strong></p>
+                <div class="ufo-track"><div class="ufo-box" id="ufo-box">60+ Hz</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. WEBCAM & MIC -->
+    <div id="panel-camera" class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Webcam Resolution & Microphone Sensitivity Test</h2>
+                <p style="color:var(--text-muted); font-size:0.88rem;">Verify camera clarity, resolution, and microphone pickup level.</p>
+            </div>
+            <div class="mark-btns">
+                <button class="success" onclick="markStatus('camera', 'PASS')">Pass</button>
+                <button class="danger" onclick="markStatus('camera', 'FAIL')">Fail</button>
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="sub-card">
+                <button onclick="startMedia()">Start Camera & Mic</button>
+                <button class="secondary" onclick="stopMedia()">Stop</button>
+                <button class="secondary" onclick="takeSnapshot()">Capture Snapshot</button>
+                <p id="cam-info" style="margin-top:8px; font-size:0.85rem; color:#38bdf8;">Camera inactive</p>
+                <video id="webcam-video" autoplay playsinline muted></video>
+            </div>
+            <div class="sub-card">
+                <h3>Microphone Input Visualizer</h3>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin-top:5px;">Speak into the laptop mic to verify input sensitivity.</p>
+                <div class="mic-meter"><div class="mic-fill" id="mic-bar"></div></div>
+                <p id="mic-status" style="margin-top:10px; font-size:0.9rem;">Mic Status: Waiting...</p>
+                <canvas id="snap-canvas" style="display:none; width:100%; border-radius:8px; margin-top:12px; border:1px solid var(--border);"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. AUDIO -->
+    <div id="panel-audio" class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Stereo Speakers, Balance & Frequency Sweep Test</h2>
+                <p style="color:var(--text-muted); font-size:0.88rem;">Check Left/Right speaker channels for distortion, crackling, or dead drivers.</p>
+            </div>
+            <div class="mark-btns">
+                <button class="success" onclick="markStatus('audio', 'PASS')">Pass</button>
+                <button class="danger" onclick="markStatus('audio', 'FAIL')">Fail</button>
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button onclick="playTone(-1, 440)">Left Channel Only</button>
+            <button onclick="playTone(1, 440)">Right Channel Only</button>
+            <button onclick="playTone(0, 520)">Both Channels (Stereo)</button>
+            <button class="secondary" onclick="playTone(0, 100)">Sub-Bass Crackling Check (100Hz)</button>
+            <button class="secondary" onclick="playTone(0, 1000)">Mid Vocal Tone (1kHz)</button>
+            <button class="secondary" onclick="playTone(0, 8000)">High Tweeter Tone (8kHz)</button>
+        </div>
+        <p id="audio-status" style="margin-top:15px; color:#38bdf8; font-weight:600;"></p>
+    </div>
+
+    <!-- 6. MOUSE & TOUCHPAD -->
+    <div id="panel-mouse" class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Touchpad, Physical Buttons & Scroll Wheel Test</h2>
+                <p style="color:var(--text-muted); font-size:0.88rem;">Test left click, right click, middle click, double click, and two-finger scrolling.</p>
+            </div>
+            <div class="mark-btns">
+                <button class="secondary" onclick="resetMouse()">Reset</button>
+                <button class="success" onclick="markStatus('mouse', 'PASS')">Pass</button>
+                <button class="danger" onclick="markStatus('mouse', 'FAIL')">Fail</button>
+            </div>
+        </div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <div class="stat-pill">Left Clicks: <strong id="m-left">0</strong></div>
+            <div class="stat-pill">Middle Clicks: <strong id="m-mid">0</strong></div>
+            <div class="stat-pill">Right Clicks: <strong id="m-right">0</strong></div>
+            <div class="stat-pill">Double Clicks: <strong id="m-dbl">0</strong></div>
+            <div class="stat-pill">Scroll Ticks: <strong id="m-scroll">0</strong></div>
+            <div class="stat-pill">Coordinates: <strong id="m-pos">0, 0</strong></div>
+        </div>
+        <div class="mouse-pad" id="mouse-area" oncontextmenu="return false;">
+            <h3>Touchpad & Mouse Diagnostic Zone</h3>
+            <p style="color:var(--text-muted); font-size:0.85rem;">Click all buttons and scroll inside this box.</p>
+        </div>
+    </div>
+
+    <!-- 7. CPU / GPU / DISK SPEED -->
+    <div id="panel-stress" class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>CPU, GPU Stress & Storage Read/Write Benchmark</h2>
+                <p style="color:var(--text-muted); font-size:0.88rem;">Push processor and GPU to 100% load and test local disk I/O throughput.</p>
+            </div>
+            <div class="mark-btns">
+                <button class="success" onclick="markStatus('stress', 'PASS')">Pass</button>
+                <button class="danger" onclick="markStatus('stress', 'FAIL')">Fail</button>
+            </div>
+        </div>
+        <div class="grid-3">
+            <div class="sub-card">
+                <h3>1. Multi-Core CPU Stress</h3>
+                <p style="font-size:0.83rem; color:var(--text-muted); margin:6px 0 12px;">Maxes out all logical CPU threads to check cooling & thermal stability.</p>
+                <button id="cpu-btn" onclick="toggleCPUStress()">Start CPU 100% Load</button>
+                <p id="cpu-status" style="margin-top:12px; color:var(--warning); font-size:0.88rem;">Status: Idle</p>
+            </div>
+            <div class="sub-card">
+                <h3>2. 3D GPU WebGL Stress</h3>
+                <p style="font-size:0.83rem; color:var(--text-muted); margin:6px 0 10px;">Heavy real-time particle rendering with live FPS counter.</p>
+                <button id="gpu-btn" onclick="toggleGPUStress()">Start GPU Stress</button>
+                <span id="fps-counter" style="margin-left:10px; font-weight:bold; color:#38bdf8;">FPS: 0</span>
+                <canvas id="gpu-canvas"></canvas>
+            </div>
+            <div class="sub-card">
+                <h3>3. Storage Speed Benchmark</h3>
+                <p style="font-size:0.83rem; color:var(--text-muted); margin:6px 0 12px;">Measures local storage write & read throughput (MB/s).</p>
+                <button id="disk-btn" onclick="runDiskBenchmark()">Run Storage Speed Test</button>
+                <div class="progress-bar"><div class="progress-fill" id="disk-progress"></div></div>
+                <div id="disk-result" style="margin-top:12px; font-size:0.88rem; color:#38bdf8;">Ready to benchmark</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. NETWORK & PING -->
+    <div id="panel-network" class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Wi-Fi / LAN Card, Ping & Download Speed Test</h2>
+                <p style="color:var(--text-muted); font-size:0.88rem;">Check wireless adapter connectivity, latency (ping), and bandwidth.</p>
+            </div>
+            <div class="mark-btns">
+                <button class="success" onclick="markStatus('network', 'PASS')">Pass</button>
+                <button class="danger" onclick="markStatus('network', 'FAIL')">Fail</button>
+            </div>
+        </div>
+        <button id="net-btn" onclick="runNetworkTest()">Start Network & Ping Test</button>
+        <div class="grid-3" style="margin-top:16px;">
+            <div class="sub-card"><small style="color:var(--text-muted);">Connection Status</small><div id="net-online" style="font-size:1.25rem; font-weight:bold; color:var(--success); margin-top:4px;">Checking...</div></div>
+            <div class="sub-card"><small style="color:var(--text-muted);">Average Latency (Ping)</small><div id="net-ping" style="font-size:1.25rem; font-weight:bold; color:#38bdf8; margin-top:4px;">-- ms</div></div>
+            <div class="sub-card"><small style="color:var(--text-muted);">Estimated Link Speed</small><div id="net-speed" style="font-size:1.25rem; font-weight:bold; color:var(--warning); margin-top:4px;">-- Mbps</div></div>
+        </div>
+    </div>
+</div>
+
+<!-- Fullscreen Display Overlay -->
+<div id="screen-overlay" onclick="nextDisplayColor()">
+    <span style="background:rgba(0,0,0,0.65); color:white; padding:8px 16px; border-radius:8px;">Click anywhere to change color • Press ESC to exit</span>
+</div>
+
+<!-- Diagnostic Certificate Modal -->
+<div class="modal" id="report-modal">
+    <div class="modal-content">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h2 id="rep-title">Falcon Tester - Hardware Certificate</h2>
+            <button class="secondary no-print" onclick="closeModal('report-modal')">Close</button>
+        </div>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:15px;" id="rep-date"></p>
+        
+        <div class="grid-2" style="margin-bottom:12px;">
+            <div class="form-group"><label>Customer / Client Name</label><input type="text" id="rep-cust" placeholder="Enter Customer Name"></div>
+            <div class="form-group"><label>Laptop Model & Serial No.</label><input type="text" id="rep-model" placeholder="Auto-filled if sysinfo uploaded"></div>
+        </div>
+        <div class="grid-2" style="margin-bottom:12px;">
+            <div class="form-group"><label>Windows Edition & Status</label><input type="text" id="rep-win" placeholder="Auto-filled if sysinfo uploaded"></div>
+            <div class="form-group"><label>Technician Remarks</label><input type="text" id="rep-notes" placeholder="e.g., All hardware tested OK"></div>
+        </div>
+
+        <div id="report-body" style="margin-top:12px;"></div>
+        <div style="margin-top:20px; display:flex; gap:10px;" class="no-print">
+            <button onclick="window.print()">Print / Save PDF Certificate</button>
+        </div>
+    </div>
+</div>
+
+<!-- Admin Modal -->
+<div class="modal" id="admin-modal">
+    <div class="modal-content">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <h2>Admin Control Panel</h2>
+            <button class="secondary" onclick="closeModal('admin-modal')">Close</button>
+        </div>
+
+        <div id="admin-login-view">
+            <div class="form-group">
+                <label>Admin Password (Default: <code>admin123</code>)</label>
+                <input type="password" id="admin-pass-input" placeholder="Enter admin password">
+            </div>
+            <button onclick="loginAdmin()">Login</button>
+        </div>
+
+        <div id="admin-settings-view" style="display:none;">
+            <div class="form-group"><label>Website / Service Center Name</label><input type="text" id="cfg-title"></div>
+            <div class="form-group"><label>Subtitle / Tagline</label><input type="text" id="cfg-subtitle"></div>
+            <div class="form-group"><label>Top Announcement Banner (Leave empty to hide)</label><input type="text" id="cfg-banner" placeholder="e.g., Welcome to Falcon Laptop Service Center!"></div>
+            <div class="form-group"><label>Footer Contact / Address</label><input type="text" id="cfg-footer"></div>
+            <div class="form-group">
+                <label>Enable / Disable Test Modules</label>
+                <div class="toggle-list" id="module-toggles"></div>
+            </div>
+            <div class="form-group"><label>Change Admin Password</label><input type="password" id="cfg-newpass" placeholder="Leave blank to keep current password"></div>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="success" onclick="saveAdminConfig()">Save Changes</button>
+                <button class="danger" onclick="resetAdminConfig()">Reset Defaults</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer id="site-footer">
+    Falcon Tester Pro • Complete Laptop Hardware & Windows Diagnostic Suite
+</footer>
+
+<script>
+    /* ================= CONFIG & ADMIN ================= */
+    const defaultConfig = {
+        title: "Falcon Tester",
+        subtitle: "Complete Laptop Hardware, Windows License & Performance Suite",
+        banner: "",
+        footer: "Falcon Tester Pro • Complete Laptop Hardware & Windows Diagnostic Suite",
+        password: "admin123",
+        modules: {
+            winlicense: true, health: true, keyboard: true, display: true,
+            camera: true, audio: true, mouse: true, stress: true, network: true
+        }
+    };
+
+    let config = JSON.parse(localStorage.getItem('falcon_v3_config')) || defaultConfig;
+    const testResults = {
+        winlicense: 'PENDING', health: 'PENDING', keyboard: 'PENDING', display: 'PENDING',
+        camera: 'PENDING', audio: 'PENDING', mouse: 'PENDING', stress: 'PENDING', network: 'PENDING'
+    };
+
+    function applyConfig() {
+        document.getElementById('site-title').innerText = config.title;
+        document.title = config.title + " Pro - Hardware Diagnostic Suite";
+        document.getElementById('site-subtitle').innerText = config.subtitle;
+        document.getElementById('site-footer').innerText = config.footer;
+
+        const bar = document.getElementById('announcement-bar');
+        if (config.banner && config.banner.trim() !== "") {
+            bar.innerText = config.banner; bar.style.display = 'block';
+        } else {
+            bar.style.display = 'none';
+        }
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            const mod = btn.getAttribute('data-tab');
+            btn.style.display = config.modules[mod] ? 'flex' : 'none';
+        });
+    }
+
+    function openAdminModal() { document.getElementById('admin-modal').style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function loginAdmin() {
+        if (document.getElementById('admin-pass-input').value === config.password) {
+            document.getElementById('admin-login-view').style.display = 'none';
+            document.getElementById('admin-settings-view').style.display = 'block';
+            document.getElementById('cfg-title').value = config.title;
+            document.getElementById('cfg-subtitle').value = config.subtitle;
+            document.getElementById('cfg-banner').value = config.banner;
+            document.getElementById('cfg-footer').value = config.footer;
+
+            const tc = document.getElementById('module-toggles');
+            tc.innerHTML = '';
+            Object.keys(config.modules).forEach(mod => {
+                tc.innerHTML += '<label class="toggle-item"><input type="checkbox" id="chk-' + mod + '" ' + (config.modules[mod] ? 'checked' : '') + '><span style="text-transform:capitalize;">' + mod + '</span></label>';
+            });
+        } else {
+            alert("Incorrect Admin Password!");
+        }
+    }
+
+    function saveAdminConfig() {
+        config.title = document.getElementById('cfg-title').value || defaultConfig.title;
+        config.subtitle = document.getElementById('cfg-subtitle').value;
+        config.banner = document.getElementById('cfg-banner').value;
+        config.footer = document.getElementById('cfg-footer').value;
+        const np = document.getElementById('cfg-newpass').value;
+        if (np.trim() !== "") config.password = np;
+        Object.keys(config.modules).forEach(mod => { config.modules[mod] = document.getElementById('chk-' + mod).checked; });
+        localStorage.setItem('falcon_v3_config', JSON.stringify(config));
+        applyConfig(); closeModal('admin-modal');
+    }
+
+    function resetAdminConfig() {
+        localStorage.removeItem('falcon_v3_config');
+        config = JSON.parse(JSON.stringify(defaultConfig));
+        applyConfig(); closeModal('admin-modal');
+    }
+
+    /* ================= TABS & STATUS ================= */
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.querySelector('.tab-btn[data-tab="' + tabId + '"]').classList.add('active');
+        document.getElementById('panel-' + tabId).classList.add('active');
+    }
+
+    function markStatus(mod, status) {
+        testResults[mod] = status;
+        const dot = document.getElementById('dot-' + mod);
+        dot.classList.remove('pass', 'fail');
+        dot.classList.add(status === 'PASS' ? 'pass' : 'fail');
+    }
+
+    function copyText(id) {
+        navigator.clipboard.writeText(document.getElementById(id).innerText);
+        alert("Command copied! Paste into CMD or PowerShell and press Enter.");
+    }
+
+    /* ================= TELEMETRY & WINDOWS 10/11 DETECTION ================= */
+    async function detectSystem() {
+        const ua = navigator.userAgent;
+        let os = "Unknown OS";
+        if (ua.includes("Windows NT 10.0")) {
+            os = "Windows 10 / 11";
+            if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+                try {
+                    const uad = await navigator.userAgentData.getHighEntropyValues(["platformVersion"]);
+                    const major = parseInt(uad.platformVersion.split('.')[0]);
+                    os = major >= 13 ? "Windows 11" : "Windows 10";
+                } catch(e) {}
+            }
+        } else if (ua.includes("Mac")) os = "macOS";
+        else if (ua.includes("Linux")) os = "Linux";
+        else if (ua.includes("CrOS")) os = "ChromeOS";
+
+        document.getElementById('sys-os').innerText = os;
+        document.getElementById('sys-cpu').innerText = (navigator.hardwareConcurrency || "N/A") + " Threads";
+        document.getElementById('sys-ram').innerText = navigator.deviceMemory ? "~" + navigator.deviceMemory + " GB" : "Browser Protected";
+
+        try {
+            const canvas = document.createElement('canvas');
+            const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+            const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+            const renderer = debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : "Standard GPU";
+            document.getElementById('sys-gpu').innerText = renderer.replace(/ANGLE \(|, Direct3D.*|\)/g, '');
+        } catch (e) {
+            document.getElementById('sys-gpu').innerText = "Integrated GPU";
+        }
+
+        let frames = 0, start = performance.now();
+        function measureHz(now) {
+            frames++;
+            if (now - start >= 1000) {
+                const hz = Math.round(frames);
+                document.getElementById('sys-res').innerText = window.screen.width + "x" + window.screen.height + " @ " + hz + "Hz";
+                document.getElementById('live-hz').innerText = hz + " Hz";
+                document.getElementById('ufo-box').innerText = hz + " Hz";
+                frames = 0; start = now;
+            }
+            requestAnimationFrame(measureHz);
+        }
+        requestAnimationFrame(measureHz);
+
+        let ufoX = 0;
+        function moveUfo() {
+            const track = document.querySelector('.ufo-track');
+            if (track) {
+                ufoX = (ufoX + 5) % (track.clientWidth || 600);
+                document.getElementById('ufo-box').style.left = ufoX + 'px';
+            }
+            requestAnimationFrame(moveUfo);
+        }
+        requestAnimationFrame(moveUfo);
+
+        if ('getBattery' in navigator) {
+            navigator.getBattery().then(bat => {
+                const updateBat = () => {
+                    const pct = Math.round(bat.level * 100);
+                    const state = bat.charging ? "Charging" : "Discharging";
+                    document.getElementById('sys-bat').innerText = pct + "% (" + state + ")";
+                };
+                updateBat();
+                bat.addEventListener('levelchange', updateBat);
+                bat.addEventListener('chargingchange', updateBat);
+            });
+        } else {
+            document.getElementById('sys-bat').innerText = "Not Supported";
+        }
+    }
+
+    /* ================= 0. PARSE WINDOWS LICENSE & SYSINFO FILE ================= */
+    function parseSysInfoFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const lines = e.target.result.split(/\r?\n/);
+            const data = {};
+            lines.forEach(line => {
+                const idx = line.indexOf('=');
+                if (idx > -1) {
+                    const key = line.substring(0, idx).trim();
+                    const val = line.substring(idx + 1).trim();
+                    data[key] = val;
+                }
+            });
+
+            const box = document.getElementById('sysinfo-analysis');
+            box.style.display = 'block';
+
+            if (!data.WIN_EDITION) {
+                box.innerHTML = '<p style="color:var(--danger);">Invalid file format. Please upload <code>falcon-sysinfo.txt</code> generated from Step 1.</p>';
+                return;
+            }
+
+            const isActivated = (data.ACT_STATUS || '').includes('Activated');
+            const actColor = isActivated ? 'var(--success)' : 'var(--danger)';
+
+            // Update top bar & report fields automatically
+            document.getElementById('sys-os').innerText = data.WIN_EDITION;
+            document.getElementById('rep-model').value = (data.MODEL || '') + ' / SN: ' + (data.SERIAL || '');
+            document.getElementById('rep-win').value = data.WIN_EDITION + ' - ' + data.ACT_STATUS;
+
+            box.innerHTML = '<h3>Windows License & Hardware Audit Report</h3>' +
+                '<table class="info-table">' +
+                '<tr><td>Windows Edition</td><td>' + data.WIN_EDITION + ' (Build ' + (data.WIN_BUILD || 'N/A') + ')</td></tr>' +
+                '<tr><td>Activation Status</td><td style="color:' + actColor + '; font-size:1.05rem;">' + (data.ACT_STATUS || 'Unknown') + '</td></tr>' +
+                '<tr><td>License Expiration / Validity</td><td style="color:var(--warning);">' + (data.EXPIRY_INFO || 'N/A') + '</td></tr>' +
+                '<tr><td>Product Key (Last 5 Digits)</td><td>XXXXX-XXXXX-XXXXX-XXXXX-' + (data.PARTIAL_KEY || 'NONE') + '</td></tr>' +
+                '<tr><td>Laptop Model & Brand</td><td>' + (data.MODEL || 'N/A') + '</td></tr>' +
+                '<tr><td>Serial Number / Service Tag</td><td>' + (data.SERIAL || 'N/A') + '</td></tr>' +
+                '<tr><td>BIOS Version</td><td>' + (data.BIOS || 'N/A') + '</td></tr>' +
+                '<tr><td>Processor (CPU)</td><td>' + (data.CPU || 'N/A') + '</td></tr>' +
+                '<tr><td>Installed Physical RAM</td><td>' + (data.RAM_GB || 'N/A') + ' GB</td></tr>' +
+                '<tr><td>Storage Drives & SMART Status</td><td>' + (data.DISKS || 'N/A') + '</td></tr>' +
+                '</table>';
+        };
+        reader.readAsText(file);
+    }
+
+    /* ================= 1. BATTERY REPORT (FIXED CALIBRATION LOGIC) ================= */
+    function parseBatteryReport(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const content = e.target.result;
+            const designMatch = content.match(/DESIGN CAPACITY<\/span><\/td><td>([\d,]+)\s*mWh/i);
+            const fullMatch = content.match(/FULL CHARGE CAPACITY<\/span><\/td><td>([\d,]+)\s*mWh/i);
+            const cycleMatch = content.match(/CYCLE COUNT<\/span><\/td><td>(\d+)/i);
+
+            const box = document.getElementById('battery-analysis');
+            box.style.display = 'block';
+
+            if (designMatch && fullMatch) {
+                const design = parseInt(designMatch[1].replace(/,/g, ''));
+                const full = parseInt(fullMatch[1].replace(/,/g, ''));
+                const rawHealth = (full / design) * 100;
+                const displayHealth = Math.min(100, rawHealth).toFixed(1);
+                const wearLevel = Math.max(0, 100 - rawHealth).toFixed(1);
+                const cycles = cycleMatch ? cycleMatch[1] : "N/A";
+
+                let calNote = rawHealth > 100
+                    ? '<p style="color:var(--warning); font-size:0.86rem; margin-top:8px;">Note: Full Charge Capacity exceeds Design Capacity (Raw: ' + rawHealth.toFixed(1) + '%). Battery BMS needs calibration or uses aftermarket high-capacity cells.</p>'
+                    : '';
+
+                let condition = displayHealth >= 80 ? "Healthy / Good" : displayHealth >= 60 ? "Fair (Moderate Wear)" : "Poor (Replacement Recommended)";
+
+                box.innerHTML = '<h3>Battery Health & Wear Analysis</h3>' +
+                    '<table class="info-table">' +
+                    '<tr><td>Design Capacity</td><td>' + design.toLocaleString() + ' mWh</td></tr>' +
+                    '<tr><td>Full Charge Capacity</td><td>' + full.toLocaleString() + ' mWh</td></tr>' +
+                    '<tr><td>Effective Battery Health</td><td style="color:var(--success); font-size:1.15rem;">' + displayHealth + '% (' + condition + ')</td></tr>' +
+                    '<tr><td>Battery Wear Level</td><td>' + wearLevel + '%</td></tr>' +
+                    '<tr><td>Charge Cycle Count</td><td>' + cycles + '</td></tr>' +
+                    '</table>' + calNote;
+            } else {
+                box.innerHTML = '<p style="color:var(--danger);">Could not parse mWh values. Please upload a valid Windows <code>battery-report.html</code> file.</p>';
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    /* ================= 2. KEYBOARD & ROLLOVER ================= */
+    const kbLayout = [
+        ['Escape','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12','Delete'],
+        ['Backquote','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','Minus','Equal','Backspace'],
+        ['Tab','KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP','BracketLeft','BracketRight','Backslash'],
+        ['CapsLock','KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK','KeyL','Semicolon','Quote','Enter'],
+        ['ShiftLeft','KeyZ','KeyX','KeyC','KeyV','KeyB','KeyN','KeyM','Comma','Period','Slash','ShiftRight'],
+        ['ControlLeft','MetaLeft','AltLeft','Space','AltRight','ControlRight','ArrowLeft','ArrowUp','ArrowDown','ArrowRight']
+    ];
+    const keyLabels = {
+        Escape:'ESC', Backquote:'`', Minus:'-', Equal:'=', Backspace:'BKSP', Tab:'TAB',
+        BracketLeft:'[', BracketRight:']', Backslash:'\\', CapsLock:'CAPS', Semicolon:';',
+        Quote:"'", Enter:'ENTER', ShiftLeft:'SHIFT', ShiftRight:'SHIFT', ControlLeft:'CTRL',
+        MetaLeft:'WIN', AltLeft:'ALT', Space:'SPACE', AltRight:'ALT', ControlRight:'CTRL',
+        ArrowLeft:'←', ArrowUp:'↑', ArrowDown:'↓', ArrowRight:'→', Delete:'DEL'
+    };
+
+    let activeKeys = new Set();
+    let testedKeys = new Set();
+    let maxRollover = 0;
+
+    function buildKeyboard() {
+        const kb = document.getElementById('visual-keyboard');
+        kb.innerHTML = '';
+        kbLayout.forEach(row => {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'kb-row';
+            row.forEach(code => {
+                const k = document.createElement('div');
+                k.className = 'key';
+                k.id = 'key-' + code;
+                if (['Backspace','Tab','CapsLock','Enter','ShiftLeft','ShiftRight'].includes(code)) k.classList.add('wider');
+                if (code === 'Space') k.classList.add('space');
+                k.innerText = keyLabels[code] || code.replace('Key','').replace('Digit','');
+                rowDiv.appendChild(k);
+            });
+            kb.appendChild(rowDiv);
+        });
+    }
+
+    function playClickSound() {
+        if (!document.getElementById('kb-beep').checked) return;
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.frequency.value = 600;
+            gain.gain.value = 0.04;
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start();
+            setTimeout(() => { osc.stop(); ctx.close(); }, 25);
+        } catch(e) {}
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (document.getElementById('panel-keyboard').classList.contains('active')) {
+            e.preventDefault();
+            if (!activeKeys.has(e.code)) playClickSound();
+            activeKeys.add(e.code);
+            testedKeys.add(e.code);
+            if (activeKeys.size > maxRollover) maxRollover = activeKeys.size;
+
+            document.getElementById('last-key').innerText = e.key + " (" + e.code + ")";
+            document.getElementById('keys-count').innerText = testedKeys.size;
+            document.getElementById('max-rollover').innerText = maxRollover;
+
+            const el = document.getElementById('key-' + e.code);
+            if (el) el.classList.add('active', 'tested');
+        }
+    });
+    window.addEventListener('keyup', (e) => {
+        activeKeys.delete(e.code);
+        const el = document.getElementById('key-' + e.code);
+        if (el) el.classList.remove('active');
+    });
+    function resetKeyboard() {
+        activeKeys.clear(); testedKeys.clear(); maxRollover = 0;
+        document.querySelectorAll('.key').forEach(k => k.classList.remove('tested', 'active'));
+        document.getElementById('last-key').innerText = 'None';
+        document.getElementById('keys-count').innerText = '0';
+        document.getElementById('max-rollover').innerText = '0';
+    }
+
+    /* ================= 3. DISPLAY TEST ================= */
+    const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffffff', '#000000', '#ffff00', '#00ffff', '#ff00ff'];
+    let colorIdx = 0;
+    function startDisplayTest(idx) {
+        colorIdx = idx;
+        const overlay = document.getElementById('screen-overlay');
+        overlay.style.display = 'flex';
+        overlay.style.backgroundColor = colors[colorIdx];
+        if (overlay.requestFullscreen) overlay.requestFullscreen().catch(()=>{});
+    }
+    function nextDisplayColor() {
+        colorIdx = (colorIdx + 1) % colors.length;
+        document.getElementById('screen-overlay').style.backgroundColor = colors[colorIdx];
+    }
+    document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) document.getElementById('screen-overlay').style.display = 'none';
+    });
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') document.getElementById('screen-overlay').style.display = 'none';
+    });
+
+    /* ================= 4. WEBCAM & MIC ================= */
+    let mediaStream = null, micAnim = null;
+    async function startMedia() {
+        try {
+            mediaStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 } }, audio: true });
+            const video = document.getElementById('webcam-video');
+            video.srcObject = mediaStream;
+            video.onloadedmetadata = () => {
+                document.getElementById('cam-info').innerText = "Active Resolution: " + video.videoWidth + " x " + video.videoHeight;
+            };
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const source = audioCtx.createMediaStreamSource(mediaStream);
+            const analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            source.connect(analyser);
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+            document.getElementById('mic-status').innerText = "Mic Status: Active & Listening...";
+            function updateMic() {
+                analyser.getByteFrequencyData(dataArray);
+                let avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+                document.getElementById('mic-bar').style.width = Math.min(100, avg * 2.5) + '%';
+                micAnim = requestAnimationFrame(updateMic);
+            }
+            updateMic();
+        } catch (err) {
+            alert("Camera/Mic error: " + err.message);
+        }
+    }
+    function stop
